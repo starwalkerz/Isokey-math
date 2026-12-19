@@ -514,3 +514,24 @@ The final construction must have an independently justified security argument.
 
 This includes the underlying computational assumptions, attack surface, parameter choices, key derivation, delegation, revocation and epoch handling.
 
+## Appendix: Why This Architecture Matters for Post-Quantum Systems (Plain-Language Overview)
+
+Standard post-quantum algorithms (like NIST's lattice schemes) secure basic encryption and signing, but they break several key-management features that blockchains and distributed systems rely on. Provided the math in this repository is independently audited and hardened, the `Isokey-math` architecture targets three practical bottlenecks:
+
+1. **Non-Interactive Child & Stealth Keys (Post-Quantum HD Wallets):**
+   * *The problem:* Standard post-quantum lattice keys cannot easily derive unlinkable child public keys (for users, roles, or single-use sessions) without touching the master private key.
+   * *The design:* Using a commutative group action (`a * (b * E) = (a + b) * E` on a Cayley torus), any public node or smart contract can derive child public keys from a single root public key, while only the root holder can derive the matching private keys.
+
+2. **Compact Key & Signature Sizes (~200 Bytes vs. Kilobytes):**
+   * *The problem:* Standardized post-quantum keys and signatures are large (~2.5 KB to 40+ KB), making them expensive on blockchains and constrained networks.
+   * *The design:* Isogeny constructions built on supersingular Ramanujan graphs (using the quaternion orders and right-order ideal steps $\mathcal{O}_R(I)$ in `order_new.go` and `ideal_new.go`) compress keys and signatures down to roughly ~200 bytes.
+
+3. **Clean Key Revocation & Epoch Rotation:**
+   * *The problem:* Most post-quantum setups rely on static keys without clean ways to expire or revoke delegated sub-keys.
+   * *The design:* Separating the commutative key math from an acyclic authority graph (DAG) with epoch tags lets systems issue temporary, revocable role and session keys without replacing the root key.
+
+### What Must Happen Before Production Use
+This repository is a **research and verification kernel**, not production security software. Moving from research to live deployment requires:
+* **Curve realization:** Connecting the quaternion orders and ideals (`internal/algebra/`) to supersingular elliptic curves over $\mathbb{F}_{p^2}$ with safe parameter choices.
+* **Constant-time execution:** Replacing variable-time `math/big` operations with constant-time arithmetic to prevent timing side-channel leaks.
+* **Independent security proofs:** Formal cryptographic review of the delegation and epoch-rotation mechanisms.
