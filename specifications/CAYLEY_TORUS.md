@@ -1,386 +1,670 @@
-
 # Cayley Torus Key Ring
 
-**Project:** isokey-math  
+**Project:** `isokey-math`  
 **Specification:** 0.1.0  
-**Status:** Research construction
+**Status:** Research construction  
+**Implementation status:** Algebraic groundwork in progress; key-ring construction not yet implemented
+
+---
 
 ## 1. Objective
 
-Define the Cayley Torus Key Ring as an independent algebraic structure for organizing cryptographic keys and their derivation.
+Define the Cayley Torus Key Ring as an independent algebraic structure for organizing cryptographic derivation, hierarchical key relationships and public representations.
 
-The construction must support:
+The construction must support, subject to independently established mathematical conditions:
 
-- A mathematically defined key space.
-- Deterministic hierarchical key derivation.
-- Composable delegation.
-- Public-key derivation.
+- A precisely defined derivation group.
+- Deterministic hierarchical derivation.
+- Composable derivation.
+- Public-object derivation.
 - Separation of private derivation material and public representations.
-- Epoch-dependent validity.
+- Epoch-dependent capability validity.
 - Independent revocation.
 - Compatibility with replaceable cryptographic substrates.
 
-The construction must not depend on the existence of an LPS graph or assume that a finite quotient of the Bruhat–Tits tree is itself a torus.
+The key-ring construction must not depend on the existence of an LPS graph. It must not assume that a finite arithmetic quotient of the Bruhat–Tits tree is itself an algebraic torus.
 
 The intended architecture is:
 
-    Key Ring
-        |
-        v
-    Algebraic Action
-        |
-        v
-    Public Representation
+```text
+              KEY RING
+                  |
+                  v
+            DERIVATION GROUP
+                  |
+                  v
+             GROUP ACTION
+                  |
+                  v
+          PUBLIC REPRESENTATION
+```
 
-The underlying mathematical structures must be independently specified.
+The authority system is a separate layer.
 
-## 2. Terminology
+The mathematical structures underlying each component must be specified independently before they are connected.
 
-The term Cayley Torus Key Ring is the project name for this construction.
+## 2. Position in Isokey Math
 
-Three mathematical concepts must be distinguished.
+The repository develops its mathematics in distinct layers.
 
-### 2.1 Cayley graph
+```text
+                ISOKEY MATH
+                     |
+                     v
+               BRUHAT–TITS TREE
+                     |
+                     v
+            LOCAL ARITHMETIC GEOMETRY
+                     |
+                     v
+             QUATERNIONIC ARITHMETIC
+                     |
+                     v
+                LPS / RAMANUJAN
+                     |
+                     v
+             FINITE CAYLEY STRUCTURES
+                     |
+                     |  Independent research
+                     v
+             CAYLEY TORUS KEY RING
+                     |
+                     v
+              ISOGENY MATHEMATICS
+                     |
+                     v
+                HASH-TO-WALK
+                     |
+                     v
+              CAPABILITY KERNEL
+```
 
-For a group G and a generating set S, the Cayley graph is:
+This diagram expresses architectural relationships and research direction. It does not assert that every adjacent layer is connected by an established homomorphism, isomorphism or algebraic action.
 
-    Cay(G,S)
+The following distinctions are mandatory:
 
-Its vertices are the elements of G, with edges determined by multiplication by generators.
+1. The Bruhat–Tits tree is an infinite geometric object.
+2. An arithmetic quotient is a separately defined object.
+3. An LPS graph is a finite graph constructed under specific arithmetic hypotheses.
+4. A Cayley graph is defined by a group and a generating set.
+5. An algebraic torus is an algebraic group.
+6. A finite abelian group is an abstract group.
+7. An isogeny action is a separately defined mathematical operation.
 
-### 2.2 Algebraic torus
+No one of these objects automatically establishes the existence or properties of another.
 
-An algebraic torus T over a field K is an algebraic group which becomes isomorphic to a product of multiplicative groups over an algebraic closure:
+## 3. Terminology
 
-    T(K_bar) ~= G_m^n
+The term **Cayley Torus Key Ring** is the project name for the proposed construction.
 
-Its rational points form a group T(K).
+It is not yet a claim that the implemented object is an algebraic torus.
 
-A finite subgroup of a torus is not automatically a Ramanujan graph or a cryptographically suitable key space.
+Three concepts must remain distinct.
 
-### 2.3 Finite abelian group
+### 3.1 Cayley graph
 
-A finite abelian group A admits a decomposition:
+For a group \(G\) and a generating set \(S\), the Cayley graph is:
 
-    A ~= Z/n1Z x ... x Z/nkZ
+\[
+\operatorname{Cay}(G,S).
+\]
 
-This supplies a natural mathematical foundation for commutative key derivation.
+Its vertices are the elements of \(G\), with edges determined by multiplication by generators.
 
-The decomposition does not, by itself, establish an algebraic torus.
+For an additive group:
 
-The project must establish whether the term Cayley Torus ultimately corresponds to:
+\[
+E=\{(a,a+s):a\in G,\ s\in S\}.
+\]
+
+For an undirected graph, the generating set must be inverse-closed:
+
+\[
+S=-S.
+\]
+
+Connectivity follows when:
+
+\[
+\langle S\rangle=G.
+\]
+
+A Cayley graph represents group transitions. It does not, by itself, establish a cryptographic operation.
+
+### 3.2 Algebraic torus
+
+An algebraic torus \(T\) over a field \(K\) is an algebraic group that becomes isomorphic over an algebraic closure to:
+
+\[
+T_{\overline K}\cong \mathbb G_m^n.
+\]
+
+Its defining data include its field of definition, splitting field, character lattice, cocharacter lattice and Galois action.
+
+A finite subgroup of rational points is not automatically a cryptographically suitable derivation group.
+
+### 3.3 Finite abelian group
+
+A finite abelian group \(A\) admits a decomposition:
+
+\[
+A\cong
+\mathbb Z/n_1\mathbb Z
+\times\cdots\times
+\mathbb Z/n_k\mathbb Z.
+\]
+
+This supplies a possible abstract foundation for commutative derivation.
+
+It does not, on its own, establish an algebraic torus or a secure public-key construction.
+
+The research must determine whether the final construction is:
 
 1. An actual algebraic torus.
 2. A finite abelian group with a Cayley representation.
 3. A rigorously defined combination of both.
 
-Until then, the term is architectural terminology rather than a mathematical assertion.
+Until this is established, the term remains architectural terminology.
 
-## 3. Algebraic foundation
+## 4. Abstract derivation group
 
 Introduce a finite abelian group:
 
-    A
+\[
+A.
+\]
 
-written additively.
+Use additive notation, with identity \(0_A\) and operation:
 
-Let its identity be:
-
-    0_A
-
-and its group operation be:
-
-    + : A x A -> A
+\[
++:A\times A\rightarrow A.
+\]
 
 The group must satisfy:
 
-1. Closure.
-2. Associativity.
-3. Identity.
-4. Inverses.
-5. Commutativity.
+- Closure.
+- Associativity.
+- Identity.
+- Inverses.
+- Commutativity.
 
 Thus:
 
-    a + b = b + a
+\[
+a+b=b+a
+\]
 
-for every a,b in A.
+for every \(a,b\in A\).
 
-The finite group supplies the abstract derivation domain.
+The group is the abstract derivation domain.
 
-No particular representation of A is mandated at this stage.
+No particular representation is mandated at this stage.
 
-Possible representations include:
+Candidate representations include:
 
 - Integer vectors modulo specified orders.
 - Products of cyclic groups.
 - Ideal class groups.
 - Other explicitly constructed finite abelian groups.
 
-The implementation must never confuse an integer-vector representation with the underlying mathematical group.
+The implementation must distinguish the abstract group from its computational representation.
 
-## 4. Cayley representation
+An integer vector is not the group itself. It is an encoding of a group element under a specified representation.
+
+## 5. Cayley representation
 
 Let:
 
-    S subset A
+\[
+S\subseteq A
+\]
 
 be a generating set.
 
 The Cayley graph is:
 
-    Cay(A,S)
+\[
+\operatorname{Cay}(A,S).
+\]
 
-with:
+Its vertex set is:
 
-    V = A
+\[
+V=A.
+\]
 
-and:
+Its directed transition relation is:
 
-    E = {(a,a+s) : a in A, s in S}
+\[
+E=\{(a,a+s):a\in A,\ s\in S\}.
+\]
 
 For an undirected graph, require:
 
-    S = -S
-
-with appropriate treatment of self-inverse generators.
+\[
+S=-S.
+\]
 
 The graph is connected precisely when:
 
-    <S> = A
+\[
+\langle S\rangle=A.
+\]
 
-The degree, accounting for distinct neighbours, is:
+The degree must be computed from distinct neighbours, not merely the number of entries supplied in a generating-set representation.
 
-    d = |S|
+The graph supplies a deterministic representation of elementary group transitions.
 
-when the generating set has no degeneracies.
+It does not establish that a generator represents an isogeny, a cryptographic operation or an authorized delegation.
 
-The Cayley graph provides a deterministic representation of the group's structure and permitted elementary transitions.
+Those properties require separate constructions.
 
-It does not establish a cryptographic operation.
+## 6. Group action and public derivation
 
-In particular:
+Let \(X\) be a mathematically specified set of public objects.
 
-    s in S
+Define an action:
 
-does not imply that s represents an isogeny.
-
-That requires a separate mathematical construction.
-
-## 5. Key derivation
-
-Define a derivation element:
-
-    r in A
-
-and a public base object:
-
-    E_0
-
-The public representation is generated by a group action:
-
-    rho : A x X -> X
-
-where X is a mathematically specified set of public objects.
+\[
+\rho:A\times X\rightarrow X.
+\]
 
 The action must satisfy:
 
-    rho(0_A,x) = x
+\[
+\rho(0_A,x)=x
+\]
 
 and:
 
-    rho(a+b,x) = rho(a,rho(b,x))
+\[
+\rho(a+b,x)=\rho(a,\rho(b,x)).
+\]
 
-for all applicable a,b in A and x in X.
+Write:
 
-Write the action as:
+\[
+a*x=\rho(a,x).
+\]
 
-    a * x
+Given a public base object \(E_0\) and derivation element \(r\in A\), define:
 
-The public representation derived from r is:
-
-    E_derived = r * E_pub
-
-Here, E_pub denotes the selected public base object.
+\[
+E_r=r*E_0.
+\]
 
 This notation means application of a specified group action, not ordinary scalar multiplication.
 
-### 5.1 Composition
+### 6.1 Composition
 
-For two derivation elements:
+For \(r_1,r_2\in A\):
 
-    r1,r2 in A
+\[
+r_2*(r_1*E)
+=
+(r_1+r_2)*E.
+\]
 
-the resulting operations must compose:
+Because \(A\) is abelian:
 
-    r2 * (r1 * E) = (r1+r2) * E
+\[
+r_1*(r_2*E)
+=
+r_2*(r_1*E).
+\]
 
-This follows from the group action axiom.
+These identities are fundamental requirements of the proposed derivation mechanism.
 
-Commutativity gives:
+The implementation must fix one composition convention and use it consistently.
 
-    r1 * (r2 * E) = r2 * (r1 * E)
+### 6.2 Action properties
 
-This is the fundamental algebraic property required by the proposed commutative key derivation mechanism.
+The following properties must not be conflated:
 
-### 5.2 Hierarchical derivation
+- Well-definedness.
+- Faithfulness.
+- Freeness.
+- Transitivity.
+- Compatibility with the chosen public representation.
+
+For an action on \(X\), the stabilizer of \(x\) is:
+
+\[
+\operatorname{Stab}_A(x)
+=
+\{a\in A:a*x=x\}.
+\]
+
+A free action has trivial stabilizers.
+
+A faithful action has trivial kernel as a group action.
+
+A transitive action has a single orbit.
+
+The exact properties required depend on the intended derivation construction.
+
+In particular, if different group elements produce the same public object, the public representation does not uniquely identify the derivation element. The implications for key separation and verification must be established rather than ignored.
+
+### 6.3 Hierarchical derivation
 
 Let an administrator possess:
 
-    r_admin in A
+\[
+r_{\mathrm{admin}}\in A.
+\]
 
-A child derivation is defined using an offset:
+Let a child derivation offset be:
 
-    delta_i in A
+\[
+\delta_i\in A.
+\]
+
+Define:
+
+\[
+r_i=r_{\mathrm{admin}}+\delta_i.
+\]
 
 Then:
 
-    r_i = r_admin + delta_i
+\[
+E_i=r_i*E_0.
+\]
 
-The corresponding public representation is:
+By the group action property:
 
-    E_i = r_i * E_0
+\[
+E_i=\delta_i*E_{\mathrm{admin}}.
+\]
 
 For a deeper hierarchy:
 
-    r_child = r_parent + delta_child
+\[
+r_{\mathrm{child}}
+=
+r_{\mathrm{parent}}+\delta_{\mathrm{child}}.
+\]
 
-and therefore:
+This provides composable mathematical derivation.
 
-    E_child = delta_child * E_parent
+It does not authorize delegation.
 
-This gives a composable derivation structure.
+The authority layer must independently determine whether the parent may issue the child capability and whether the corresponding offset may be disclosed or used.
 
-The mathematical group operation does not itself authorize delegation. Authorization must be independently established by the authority layer.
+### 6.4 Public derivation requirements
 
-## 6. Isogeny-based realization
+A group action does not automatically provide a useful public-key derivation mechanism.
 
-The initial research direction is an isogeny-based instantiation.
+The construction must establish:
 
-The relevant mathematical framework is the action of an ideal class group on an appropriately defined set of supersingular elliptic curves.
+- Which action inputs are public.
+- Which inputs are private.
+- Whether the action can be evaluated from public representations.
+- Whether public derivation reveals private derivation material.
+- Whether different derivation elements can produce identical public objects.
+- Whether parent and child public representations can be independently verified.
+
+These are separate mathematical and security obligations.
+
+## 7. Isogeny-based realization
+
+The initial research direction is an isogeny-based realization.
+
+A candidate mathematical framework is the action of an imaginary quadratic ideal class group on an appropriately defined set of oriented supersingular elliptic curves.
 
 Let:
 
-    O
+\[
+\mathcal O
+\]
 
-be an explicitly specified imaginary quadratic order, and let:
+be an explicitly specified imaginary quadratic order.
 
-    Cl(O)
+Its ideal class group is:
 
-denote its ideal class group.
+\[
+\operatorname{Cl}(\mathcal O).
+\]
 
 This is a finite abelian group.
 
-Set:
+A candidate derivation group is:
 
-    A = Cl(O)
+\[
+A=\operatorname{Cl}(\mathcal O).
+\]
 
-A suitable class-group action may then be written:
+A suitable class-group action may be written:
 
-    Cl(O) x X -> X
+\[
+\operatorname{Cl}(\mathcal O)\times X
+\longrightarrow X.
+\]
 
-where X is the relevant set of oriented supersingular elliptic curves.
+Here \(X\) must be precisely defined.
 
-The exact definition of X, the orientation, the field of definition and the action must be specified.
+It is not sufficient to say merely that \(X\) is a collection of supersingular elliptic curves.
+
+The specification must identify:
+
+- The curves and their equivalence relation.
+- The orientation.
+- The relevant endomorphism order.
+- The field of definition.
+- The ideal classes acting on the objects.
+- The conditions under which the action is defined.
+- The composition convention.
 
 For an ideal class:
 
-    [a] in Cl(O)
+\[
+[\mathfrak a]\in\operatorname{Cl}(\mathcal O),
+\]
 
-the action is:
+write:
 
-    [a] * E
+\[
+[\mathfrak a]*E.
+\]
 
-The action must be compatible with ideal multiplication:
+Compatibility with ideal multiplication must be established:
 
-    [a][b] * E = [a] * ([b] * E)
+\[
+[\mathfrak a][\mathfrak b]*E
+=
+[\mathfrak a]*([\mathfrak b]*E).
+\]
 
-The precise composition convention must be fixed in the implementation.
+The action must be shown to be well-defined under the stated equivalence relations.
 
-### 6.1 CSIDH reference model
+### 7.1 CSIDH reference model
 
-The initial computational reference may investigate CSIDH
-(Commutative Supersingular Isogeny Diffie-Hellman).
+CSIDH may serve as an initial computational reference for investigating commutative supersingular isogeny actions.
 
-Its class-group action provides a concrete example of the abstract construction above.
+It is a reference model, not the definition of the key ring.
 
-However:
+Its historical parameters and security assumptions must not be treated as current security guarantees.
 
-- CSIDH is an implementation model, not the definition of the key ring.
-- Its parameter choices do not establish the correctness of a different construction.
-- Its historical security assumptions must not be treated as current security guarantees.
-- Its isogeny operations must not be inferred from LPS graph generators.
+The following must remain separate:
 
-Experimental CSIDH parameters must remain labelled as research parameters, not production recommendations.
+- Abstract group definition.
+- Ideal class representation.
+- Curve representation.
+- Isogeny computation.
+- Public-key encoding.
+- Security assumptions.
 
-### 6.2 Proof obligations
+No isogeny operation may be inferred from LPS generators.
 
-The implementation must establish:
+No cryptographic property follows merely from the existence of a class-group action.
 
-1. The underlying order.
-2. The discriminant.
-3. The class group.
+### 7.2 Proof obligations
+
+An isogeny realization must establish:
+
+1. The imaginary quadratic order.
+2. Its discriminant.
+3. The relevant ideal class group.
 4. The group operation.
 5. The action domain.
 6. The action's well-definedness.
 7. The identity property.
 8. The composition property.
 9. Commutativity.
-10. The relationship between abstract group elements and their computational representations.
+10. The relationship between abstract group elements and computational representations.
+11. The conditions for freeness or transitivity, if claimed.
+12. The correctness of public-object derivation.
 
-Where freeness or transitivity is required, the relevant action properties must be proved under the exact stated hypotheses.
+Numerical experiments can support these investigations but cannot replace mathematical proofs.
 
-Neither property should be assumed for an arbitrary collection of curves.
+## 8. Quaternionic arithmetic and ideal theory
 
-## 7. Relationship to the Bruhat-Tits tree
+The repository contains an independent quaternionic arithmetic research track.
 
-The Bruhat-Tits tree:
+The existing Hamilton quaternion implementation must remain a distinct primitive.
 
-    T_p
+Generalized quaternion arithmetic is developed separately, using:
 
-remains the foundational infinite geometric structure.
+\[
+B_{a,b}=(-a,-b)_{\mathbb Q}.
+\]
 
-The Cayley Torus Key Ring does not replace it.
+For:
 
-The arithmetic quotient:
+\[
+q=x_0+x_1i+x_2j+x_3k,
+\]
 
-    Gamma \ T_p
+with:
 
-is a separate research object whose finite graph properties must be established independently.
+\[
+i^2=-a,\qquad
+j^2=-b,\qquad
+ij=k=-ji,
+\]
 
-The desired future relationship is a mathematically justified mapping between the relevant structures.
+the reduced norm is:
 
-For example, a homomorphism:
+\[
+N(q)=x_0^2+ax_1^2+bx_2^2+abx_3^2.
+\]
 
-    phi : A -> G
+The generalized algebra provides a basis for studying orders and ideal structures.
 
-could connect a derivation group to another explicitly defined group G.
+The intended mathematical progression is:
 
-However, such a mapping must preserve the operations claimed by the construction.
+```text
+GENERAL QUATERNION ALGEBRA
+          |
+          v
+INTEGRAL LATTICES
+          |
+          v
+QUATERNION ORDERS
+          |
+          v
+LEFT / RIGHT IDEALS
+          |
+          v
+IDEAL ARITHMETIC
+          |
+          v
+CLASSIFICATION AND CORRESPONDENCES
+```
+
+This is a separate arithmetic construction from the imaginary quadratic ideal class group used in the proposed isogeny realization.
+
+The two must not be conflated.
+
+In particular:
+
+- A quaternion order is not an imaginary quadratic order.
+- A quaternion ideal class set is not automatically the desired isogeny class group.
+- Quaternionic ideal multiplication does not automatically define the required public-object action.
+- A quaternionic algebra does not automatically define an algebraic torus.
+
+The mathematical relationship between these structures must be established explicitly if the construction eventually requires one.
+
+### 8.1 Quaternionic arithmetic proof obligations
+
+The quaternionic research track must establish:
+
+- Algebra multiplication and associativity.
+- Conjugation.
+- Reduced norm and trace.
+- Norm multiplicativity.
+- Integral lattice representation.
+- Lattice membership.
+- Order closure.
+- Order discriminants.
+- Ideal closure.
+- Ideal norms.
+- Left and right order definitions.
+- Ideal multiplication.
+- Any claimed ideal-class correspondence.
+
+A function that is not yet mathematically implemented must remain marked as outstanding.
+
+The existence of a source file does not establish that the corresponding arithmetic operation is complete.
+
+## 9. Relationship to the Bruhat–Tits tree
+
+The Bruhat–Tits tree remains a foundational geometric structure in Isokey Math.
+
+For the relevant local group, the tree is studied through the geometry of lattices and their homothety classes.
+
+The arithmetic quotient and the Cayley Torus Key Ring are distinct mathematical objects.
+
+The repository's intended research direction is to establish mathematically justified correspondences between:
+
+- Local quaternionic arithmetic.
+- Bruhat–Tits lattice geometry.
+- Arithmetic group actions.
+- Finite LPS constructions.
+- The proposed derivation group.
+
+A possible group homomorphism:
+
+\[
+\phi:A\rightarrow G
+\]
+
+must preserve the group operation claimed by the construction.
 
 A graph isomorphism, group homomorphism, group action and isogeny correspondence are different mathematical statements.
 
-Each requires its own proof.
+Each requires its own definition and proof.
 
-Important restriction:
+The following implications are prohibited unless independently established:
 
-    Cay(A,S) is not automatically Gamma \ T_p.
+\[
+\operatorname{Cay}(A,S)
+\ne
+\Gamma\backslash\mathcal T_p
+\]
+
+as a general identity.
 
 Likewise:
 
-    Ramanujan property does not imply cryptographic security.
+- A finite arithmetic quotient is not automatically a torus.
+- A Ramanujan property does not imply cryptographic security.
+- Spectral properties do not transfer automatically between different structures.
+- A Cayley graph does not establish an isogeny action.
 
-The spectral properties of one structure cannot be transferred automatically to another.
+The key ring must remain mathematically definable without the LPS construction.
 
-## 8. Relationship to an algebraic torus
+## 10. Algebraic torus research
 
-A further research question is whether the finite abelian derivation group can be obtained from rational points of an algebraic torus.
+A further research question is whether the proposed finite abelian derivation group can be obtained naturally from rational points of an algebraic torus.
 
 Investigate:
 
-    T(K)
+\[
+T(K)
+\]
 
-for a suitable algebraic torus T over a specified field K.
+for a specified algebraic torus \(T\) over a specified field \(K\).
 
 The research must identify:
 
@@ -389,75 +673,90 @@ The research must identify:
 - The character lattice.
 - The cocharacter lattice.
 - The Galois action.
-- The finite rational-point group.
+- The rational-point group.
+- Any finite subgroup under consideration.
 - Its relationship to the proposed derivation group.
 
-If the resulting finite group is isomorphic to A, establish the isomorphism explicitly.
+If an isomorphism exists:
 
-If it is not, the project must not claim that the key ring is an algebraic torus.
+\[
+A\cong H\subseteq T(K),
+\]
 
-A finite abelian group, a torus and a Cayley graph have different defining structures.
+it must be constructed explicitly.
 
-## 9. Delegation and authority separation
+If it does not exist under the chosen hypotheses, the project must not claim that the key ring is an algebraic torus.
+
+The name Cayley Torus must not substitute for this proof.
+
+## 11. Delegation and authority separation
 
 The key ring supplies derivation mathematics.
 
-It does not define the authority hierarchy.
+It does not define authority.
 
 Let the authority structure be:
 
-    D = (V_D,E_D)
+\[
+D=(V_D,E_D).
+\]
 
-where:
+Here:
 
-- V_D contains authority identities.
-- E_D contains directed delegation relationships.
+- \(V_D\) contains authority identities.
+- \(E_D\) contains directed delegation relationships.
 
-Require:
-
-    D is a directed acyclic graph.
+The authority structure must be a directed acyclic graph.
 
 Each delegation event must be explicitly authorized.
 
-The cryptographic derivation element:
+The derivation offset:
 
-    delta_i
+\[
+\delta_i
+\]
 
 and the authority decision to issue it must remain separate.
 
-The authority system must retain the ability to:
+The authority layer must retain independent control over:
 
-- Issue keys.
-- Delegate capabilities.
-- Rotate epochs.
-- Revoke issued capabilities.
-- Verify signed revocation records.
-- Reject expired or revoked authority.
+- Issuance.
+- Delegation.
+- Capability constraints.
+- Epoch rotation.
+- Revocation.
+- Signature verification.
+- Expiration.
+- Authority validation.
 
-A derived key must never acquire authority merely because its mathematical derivation succeeds.
+A successful mathematical derivation must never imply authorization.
 
-This separation must survive replacement of the underlying cryptographic technology.
+The authority system must remain independent of the particular mathematical or cryptographic substrate used to derive public representations.
 
-## 10. Epochs and revocation
+## 12. Epochs and revocation
 
 Introduce an epoch:
 
-    e in N
+\[
+e\in\mathbb N.
+\]
 
 Each issued capability is associated with an epoch.
 
 Represent a capability as:
 
-    C_i = (id_i,r_i,e_i,sigma_i)
+\[
+C_i=(id_i,r_i,e_i,\sigma_i),
+\]
 
 where:
 
-- id_i is the capability identifier.
-- r_i is its derivation reference.
-- e_i is its issuance epoch.
-- sigma_i is its authorization signature.
+- \(id_i\) is the capability identifier.
+- \(r_i\) is its derivation reference.
+- \(e_i\) is its issuance epoch.
+- \(\sigma_i\) is its authorization signature.
 
-The verification process must evaluate:
+Verification must evaluate:
 
 1. Signature validity.
 2. Issuer authority.
@@ -467,33 +766,38 @@ The verification process must evaluate:
 
 Revocation must be represented by an independently verifiable signed record.
 
-An epoch change does not automatically erase old mathematical derivation elements.
+An epoch change does not erase historical mathematical derivation elements.
 
-It changes their authority validity according to the policy established by the authority kernel.
+It changes their authority validity according to the policy implemented by the separate authority kernel.
 
-## 11. Computational verification
+The mathematical group must not contain hidden authority state.
 
-The isokey-math utility must eventually support:
+## 13. Computational implementation
+
+The Cayley Torus Key Ring must eventually support the following mathematical operations.
 
 | Primitive | Required operation |
 |---|---|
 | Group | Construct finite abelian group |
 | Group | Verify identity and inverses |
-| Group | Verify commutativity |
 | Group | Verify associativity |
-| Representation | Encode/decode group elements |
+| Group | Verify commutativity |
+| Representation | Encode and decode elements |
 | Cayley | Construct generating set |
 | Cayley | Construct graph |
 | Cayley | Verify connectivity |
 | Cayley | Verify degree |
 | Action | Apply derivation element |
+| Action | Verify identity |
 | Action | Verify composition |
 | Action | Verify commutativity |
+| Action | Examine stabilizers |
 | Isogeny | Represent ideal classes |
 | Isogeny | Verify class-group operations |
 | Isogeny | Test public-object derivation |
+| Verification | Record assumptions and parameters |
 
-Every computational experiment must record:
+Each computational experiment must record:
 
 - Parameters.
 - Mathematical representation.
@@ -501,99 +805,266 @@ Every computational experiment must record:
 - Output.
 - Arithmetic precision, where applicable.
 - Verification results.
+- The assumptions under which the result is valid.
 
 Numerical verification must never be presented as a substitute for mathematical proof.
 
-### 11.1 Required test properties
+### 13.1 Required action properties
 
-    0 * E = E
+For an action of \(A\) on \(X\), test:
 
-    (a+b) * E = a * (b * E)
+\[
+0_A*E=E
+\]
 
-    a * (b * E) = b * (a * E)
+\[
+(a+b)*E=a*(b*E)
+\]
 
-    (a+(-a)) * E = E
+\[
+a*(b*E)=b*(a*E)
+\]
 
-These tests establish computational consistency with the specified group action, not cryptographic security.
+\[
+(a+(-a))*E=E.
+\]
 
-## 12. Standalone utility interface
+These tests establish computational consistency with the specified group action.
 
-The mathematical utility must remain independent of the authority kernel.
+They do not establish cryptographic security.
 
-Proposed package structure:
+## 14. Repository organization
 
-    isokey-math/
-    |
-    +-- specification/
-    |   +-- MATHEMATICAL_FOUNDATION.md
-    |   +-- RAMANUJAN.md
-    |   +-- CAYLEY_TORUS.md
-    |   +-- ISOGENY_ACTION.md
-    |
-    +-- internal/
-    |   +-- group/
-    |   +-- cayley/
-    |   +-- action/
-    |   +-- isogeny/
-    |   +-- arithmetic/
-    |
-    +-- cmd/
-    |   +-- isokey-math/
-    |
-    +-- tests/
-    |
-    +-- README.md
-    +-- go.mod
-    +-- LICENSE
+The current repository architecture separates mathematical primitives and research constructions.
 
-This is a proposed logical organization, not permission to implement unproved mathematical operations.
+The relevant logical organization is:
 
-The foundational implementation should retain:
+```text
+isokey-math/
+|
++-- internal/
+|   |
+|   +-- algebra/
+|   |   +-- field.go
+|   |   +-- quaternion.go
+|   |   +-- quaternion_general.go
+|   |   +-- order.go
+|   |   +-- ideal.go
+|   |
+|   +-- bruhat_tits/
+|   |   +-- lattice.go
+|   |   +-- tree.go
+|   |   +-- embedding.go
+|   |   +-- lps_correspondence.go
+|   |
+|   +-- lps/
+|   |
+|   +-- cayley_torus/
+|   |
+|   +-- isogeny/
+|   |
+|   +-- hash_to_walk/
+|   |
+|   +-- verify/
+|
++-- docs/
+|   +-- mathematics/
+|   +-- architecture/
+|   +-- specifications/
+|   +-- verification/
+|
++-- experiments/
+|
++-- examples/
+|
++-- README.md
++-- go.mod
++-- LICENSE
+```
+
+This is a logical architecture. A listed directory or proposed source file must not be interpreted as completed functionality merely because it appears in the architecture.
+
+### Package responsibilities
+
+| Package | Responsibility |
+|---|---|
+| `algebra` | Finite fields, modular arithmetic, quaternion arithmetic, orders and ideal primitives |
+| `bruhat_tits` | Local lattices, tree geometry and arithmetic embeddings |
+| `lps` | LPS generators, projective groups and finite Cayley graphs |
+| `cayley_torus` | Finite abelian derivation groups, Cayley representations and key-ring mathematics |
+| `isogeny` | Ideal class groups, isogeny actions and public-object derivation |
+| `hash_to_walk` | Deterministic hash-to-walk construction |
+| `verify` | Mathematical invariant and construction verification |
+
+The `cayley_torus` and `isogeny` packages must not be populated with placeholder operations that imply unproved mathematical functionality.
+
+The mathematical core must remain:
 
 - Go.
 - Standard library only.
-- No mandatory external dependencies.
-- Deterministic operations.
-- JSON input/output.
-- Unix-style composable commands.
-- Reproducible computational experiments.
+- Deterministic.
+- Independently testable.
+- Free of mandatory external dependencies.
 
-Optional implementations must not contaminate the mathematical core.
+Optional implementations must not contaminate the core.
 
-## 13. Research questions that remain open
+## 15. Current implementation boundary
 
-The following questions must be resolved before claiming a complete construction.
+The repository already has an arithmetic and geometric foundation under development.
 
-1. Can the proposed derivation group be realized naturally as the rational points of a suitable algebraic torus?
-2. Can its Cayley representation be connected rigorously to the arithmetic quotient of the Bruhat-Tits tree?
-3. Can the relevant group action be realized through a mathematically compatible isogeny action?
-4. Which properties of the action are required: freeness, transitivity, faithful representation, or some combination?
-5. Can hierarchical derivation be implemented without exposing unintended authority or compromising parent-child separation?
-6. Which algebraic structures are invariant under replacement of the cryptographic substrate?
-7. Which properties must be preserved if the initial CSIDH-based research model is replaced?
+The following distinction is essential:
 
-These questions must remain visible in the specification until resolved.
+**Implemented mathematical primitives are not equivalent to a completed Cayley Torus construction.**
 
-## 14. Acceptance criteria
+The current development includes:
+
+- Finite-field arithmetic.
+- Deterministic primality testing.
+- Modular arithmetic.
+- Hamilton quaternion arithmetic.
+- Generalized rational quaternion arithmetic under development.
+- Integral lattice and quaternion-order construction under development.
+- Quaternion ideal arithmetic under development.
+- LPS quaternion generators.
+- Projective matrix operations.
+- Finite projective-group construction.
+- Finite Cayley graph construction.
+- Initial Bruhat–Tits lattice and tree structures.
+- Initial local embedding and LPS correspondence work.
+
+The following remain research or implementation targets:
+
+| Component | Status |
+|---|---|
+| Finite-field arithmetic | Implemented primitives |
+| Hamilton quaternion arithmetic | Implemented primitive |
+| Generalized quaternion algebra | Research implementation |
+| Integral lattice and order arithmetic | Research implementation |
+| Quaternion ideal arithmetic | Incomplete; multiplication and right-order operations require further work |
+| Bruhat–Tits tree | Initial implementation |
+| Local quaternion embedding | Initial implementation |
+| LPS construction | Implemented; further verification required |
+| Finite projective groups | Implemented; verification scope must remain explicit |
+| Finite Cayley graphs | Structural implementation |
+| Spectral/Ramanujan verification | Outstanding |
+| Tree–LPS arithmetic correspondence | Not yet established |
+| Finite abelian derivation group | Not yet implemented |
+| Cayley Torus Key Ring | Not yet implemented |
+| Algebraic torus realization | Open research |
+| Isogeny class-group action | Not yet implemented |
+| Public-object derivation | Not yet implemented |
+| HashToWalk | Not yet implemented |
+| Capability kernel | Outside this repository's current implementation scope |
+
+The exact status must be updated as source code and tests are completed.
+
+Source-code presence alone does not establish mathematical completeness.
+
+## 16. Verification requirements
+
+Verification must be performed in layers.
+
+### Level 1 — Algebraic correctness
+
+Individual operations satisfy their defining identities.
+
+Examples:
+
+\[
+N(qr)=N(q)N(r)
+\]
+
+and:
+
+\[
+\det(\rho_p(q))=N(q).
+\]
+
+### Level 2 — Structural correctness
+
+Constructed objects satisfy their mathematical invariants.
+
+Examples:
+
+- Group closure.
+- Lattice membership.
+- Order closure.
+- Ideal closure.
+- Projective equivalence.
+- Graph regularity.
+- Tree adjacency.
+
+### Level 3 — Arithmetic correspondence
+
+Independent constructions agree under explicitly defined maps.
+
+For example:
+
+\[
+\rho_p(qr)=\rho_p(q)\rho_p(r).
+\]
+
+Correspondence between quaternionic actions, local lattice transformations and finite reductions must be tested under their stated hypotheses.
+
+### Level 4 — Cryptographic security
+
+The final cryptographic construction requires an independent security argument.
+
+This must cover:
+
+- Computational assumptions.
+- Parameter choices.
+- Key derivation.
+- Public representations.
+- Delegation.
+- Revocation.
+- Epoch handling.
+- Relevant attack models.
+
+Neither algebraic correctness nor graph expansion establishes cryptographic security.
+
+## 17. Open research questions
+
+The following questions remain open and must remain visible in the specification.
+
+1. Can the proposed derivation group be realized naturally as rational points of a suitable algebraic torus?
+2. Can its Cayley representation be connected rigorously to the arithmetic quotient of the Bruhat–Tits tree?
+3. Can the derivation group act through a mathematically compatible isogeny construction?
+4. Which action properties are required: freeness, transitivity, faithfulness or some combination?
+5. How should the quaternionic order and ideal research relate, if at all, to the isogeny class-group construction?
+6. Can hierarchical derivation avoid exposing unintended authority or compromising parent-child separation?
+7. Which algebraic structures remain invariant when the cryptographic substrate changes?
+8. Which properties must be preserved if the initial CSIDH reference model is replaced?
+9. Can the proposed public derivation mechanism be made composable without exposing private derivation material?
+10. What exact mathematical relationship, if any, connects the Cayley Torus Key Ring with the LPS and Bruhat–Tits constructions?
+
+These questions must not be answered by architectural analogy.
+
+Each requires a mathematical construction and proof.
+
+## 18. Acceptance criteria
 
 The Cayley Torus Key Ring is accepted as a mathematical construction only when:
 
 1. Its underlying group is explicitly defined.
 2. Its group axioms are established.
-3. Its representation is unambiguous.
+3. Its computational representation is unambiguous.
 4. Its Cayley graph is correctly constructed.
 5. Its public-object action is formally defined.
-6. The action axioms are established.
-7. Hierarchical derivation is compositionally valid.
-8. The isogeny realization, if claimed, is established.
-9. Any algebraic-torus interpretation is independently established.
-10. Its relationship to the Bruhat-Tits tree and arithmetic quotient is proved where claimed.
-11. Its separation from authority semantics is maintained.
-12. Its computational implementation passes the corresponding property tests.
+6. Its action axioms are established.
+7. Its required action properties are proved.
+8. Hierarchical derivation is compositionally valid.
+9. Public derivation and private derivation material are properly separated.
+10. The isogeny realization, if claimed, is established.
+11. Any algebraic-torus interpretation is independently established.
+12. Its relationship to the Bruhat–Tits tree and arithmetic quotient is proved where claimed.
+13. Its separation from authority semantics is maintained.
+14. Its computational implementation passes the corresponding property tests.
+15. Its cryptographic security claims are independently justified.
 
-Until then, the construction remains a research specification.
+Until these conditions are met, the construction remains a research specification.
 
-## 15. Architectural invariants
+## 19. Architectural invariants
 
 ### Invariant 1 — Mathematical independence
 
@@ -613,30 +1084,60 @@ Delegation remains a separate directed acyclic structure.
 
 ### Invariant 5 — Replaceable cryptography
 
-The authority model must not depend on CSIDH, a particular isogeny construction, or a particular future cryptographic primitive.
+The authority model must not depend on CSIDH, a particular isogeny construction or a particular future cryptographic primitive.
 
 ### Invariant 6 — No inherited security claims
 
 Neither algebraic structure, spectral expansion nor acyclicity independently proves resistance to quantum attacks.
 
-## 16. Position in the overall architecture
+### Invariant 7 — Independent mathematical verification
 
-    Bruhat-Tits tree
-        |
-        v
-    Arithmetic Ramanujan quotient
-        |
-        |  Independent algebraic research
-        |
-        v
-    Cayley Torus Key Ring
-        |
-        v
-    Cryptographic realization
-        |
-        v
-    Isokey authority kernel
+No correspondence between mathematical layers may be asserted merely because the implementation connects their source-code packages.
 
-The diagram expresses architectural responsibilities, not established mathematical homomorphisms between every layer.
+### Invariant 8 — No premature construction claims
 
-The next research document is ISOGENY_ACTION.md.
+A research implementation, numerical experiment or incomplete primitive must not be described as a completed mathematical construction.
+
+## 20. Position in the overall architecture
+
+The intended architecture is:
+
+```text
+             BRUHAT–TITS TREE
+                     |
+                     v
+          QUATERNIONIC ARITHMETIC
+                     |
+                     v
+             LPS / RAMANUJAN
+                     |
+                     |
+          Independent correspondence
+          research, where established
+                     |
+                     v
+          CAYLEY TORUS KEY RING
+                     |
+                     v
+             ISOGENY REALIZATION
+                     |
+                     v
+                HASH-TO-WALK
+                     |
+                     v
+             ISOKEY AUTHORITY KERNEL
+```
+
+This diagram expresses the intended research architecture, not established mathematical maps between every layer.
+
+The Cayley Torus Key Ring remains independently defined.
+
+The Bruhat–Tits tree remains foundational to the geometric research.
+
+The LPS construction remains a separate arithmetic and graph-theoretic construction.
+
+The isogeny realization remains a replaceable cryptographic research direction.
+
+The authority kernel remains responsible for authorization, delegation, epoch validity and revocation.
+
+**The next research document is `ISOGENY_ACTION.md`.**
