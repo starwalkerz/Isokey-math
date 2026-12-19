@@ -9,7 +9,7 @@
 
 ---
 
-DEVELOPER NOTE: https://github.com/starwalkerz/Isokey-math/blob/main/internal/algebra/field_no_divide_by_zero.go REPLACES THE ORIGINAL FILE field.go as an update that solves the edge case of " var f algebra.Field = 0 " thereby dividing by zero. Use that for production, maybe? legacy file is provided for reference. Pick one. Remove the file you don't want to use.
+DEVELOPER NOTE: https://github.com/starwalkerz/Isokey-math/blob/main/internal/algebra/field_no_divide_by_zero.go REPLACES THE ORIGINAL FILE field.go as an update that solves the edge case of " var f algebra.Field = 0 " thereby dividing by zero. Use that for production, maybe? legacy file is provided for reference. Pick one. Remove the file you don't want to use. The same update has been applied to order.go by implementing the fix in order_no_divide_by_zero.go
 
 ## 1. Purpose
 
