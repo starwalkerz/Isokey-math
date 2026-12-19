@@ -11,6 +11,8 @@
 
 DEVELOPER NOTE: https://github.com/starwalkerz/Isokey-math/blob/main/internal/algebra/field_no_divide_by_zero.go REPLACES THE ORIGINAL FILE field.go as an update that solves the edge case of " var f algebra.Field = 0 " thereby dividing by zero. Use that for production, maybe? legacy file is provided for reference. Pick one. Remove the file you don't want to use. The same update has been applied to order.go by implementing the fix in order_no_divide_by_zero.go
 
+UPDATE: Just use field_no_divide_by_zero.go and ideal_new.go and order_new.go they're good enough. Remember that this repo is for testing only! not production-ready!
+
 ## 1. Purpose
 
 `isokey-math` is a standalone mathematical and computational library for developing and verifying the mathematical structures underlying Isokey.
