@@ -87,12 +87,47 @@ func TestTreeAcceptsAlternateBasisOfNeighbor(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := tree.AddChild(0, 2, alternateBasis); err != nil {
+	// The represented lattice is unchanged, so its direction
+	// relative to the root basis remains zero.
+	if _, err := tree.AddChild(0, 0, alternateBasis); err != nil {
 		t.Fatalf("expected alternate neighbor basis to be accepted: %v", err)
 	}
 
 	if err := tree.Validate(); err != nil {
 		t.Fatalf("expected valid tree: %v", err)
+	}
+}
+
+func TestTreeRejectsIncorrectDirectionLabel(t *testing.T) {
+	root, err := IdentityLattice(3, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tree, err := NewTree(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	child, err := root.IndexPSubLattice(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The child is a valid neighbor, but its canonical direction
+	// is zero, not one.
+	_, err = tree.AddChild(0, 1, child)
+
+	if !errors.Is(err, ErrInvalidEdgeLabel) {
+		t.Fatalf("expected ErrInvalidEdgeLabel, got %v", err)
+	}
+
+	if tree.Order() != 1 {
+		t.Fatalf("expected rejected insertion to leave tree unchanged")
+	}
+
+	if len(tree.RootVertex().Children) != 0 {
+		t.Fatal("rejected insertion modified root children")
 	}
 }
 
@@ -139,6 +174,47 @@ func TestTreeValidateRejectsNonNeighborEdge(t *testing.T) {
 
 	if err := tree.Validate(); !errors.Is(err, ErrInvalidEdge) {
 		t.Fatalf("expected ErrInvalidEdge, got %v", err)
+	}
+}
+
+func TestTreeValidateRejectsIncorrectDirectionLabel(t *testing.T) {
+	root, err := IdentityLattice(3, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tree, err := NewTree(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	child, err := root.IndexPSubLattice(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tree.vertices[1] = &Vertex{
+		ID:        1,
+		Lattice:   child,
+		Parent:    0,
+		HasParent: true,
+		Depth:     1,
+	}
+
+	tree.vertices[0].Children = append(
+		tree.vertices[0].Children,
+		1,
+	)
+
+	// Deliberately store direction one instead of direction zero.
+	tree.edgeLabels[0] = map[uint64]uint64{
+		1: 1,
+	}
+
+	tree.nextID = 2
+
+	if err := tree.Validate(); !errors.Is(err, ErrInvalidEdgeLabel) {
+		t.Fatalf("expected ErrInvalidEdgeLabel, got %v", err)
 	}
 }
 

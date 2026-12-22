@@ -38,15 +38,14 @@ type Vertex struct {
 
 // Tree represents a finite rooted subtree.
 //
-// The root has p+1 forward directions.
+// The root has p+1 directions.
 // Every non-root vertex has one parent and at most p children.
 //
 // Precision is the maximum precision permitted for representatives.
 // Individual vertices may have lower precision after normalization.
 //
-// Every stored parent-child edge is checked for index-p adjacency.
-// Edge labels remain caller-assigned identifiers, not canonical
-// P^1(F_p) coordinates.
+// Edge labels are canonical P^1(F_p) coordinates relative to
+// the stored basis of the parent lattice.
 type Tree struct {
 	Prime     uint64
 	Precision uint64
@@ -57,6 +56,8 @@ type Tree struct {
 
 	nextID uint64
 
+	// edgeLabels maps a parent and its canonical direction
+	// to the corresponding child vertex ID.
 	edgeLabels map[uint64]map[uint64]uint64
 }
 
@@ -86,18 +87,18 @@ func NewTree(root Lattice) (*Tree, error) {
 	return tree, nil
 }
 
-// AddChild attaches an explicit lattice representative to a parent.
+// AddChild attaches a lattice representative to a parent.
 //
-// edgeLabel is a caller-assigned direction identifier.
-//
-// Root labels range from 0 through p.
-// Non-root vertices may have at most p children.
+// edgeLabel must equal the canonical direction returned by
+// IndexPSubLattice for this child relative to the parent's
+// stored basis.
 //
 // The lattice must use the tree's prime and must not exceed
 // the tree's declared maximum precision.
 //
-// The candidate must represent an index-p neighbor of the parent.
-// Homothety comparisons are performed against all existing vertices.
+// The child must be an index-p neighbor of the parent.
+// Homothety comparisons are performed against all existing
+// vertices.
 //
 // If finite precision cannot decide a required comparison,
 // insertion is rejected with ErrInsufficientPrec.
@@ -146,14 +147,17 @@ func (t *Tree) AddChild(
 		return 0, ErrInvalidEdgeLabel
 	}
 
-	// The proposed child must be an actual index-p neighbor
-	// of the declared parent, up to homothety.
-	adjacent, err := isIndexPNeighbor(parent.Lattice, lattice)
+	// Establish the actual direction before accepting the edge.
+	direction, err := indexPNeighborDirection(
+		parent.Lattice,
+		lattice,
+	)
 	if err != nil {
 		return 0, err
 	}
-	if !adjacent {
-		return 0, ErrInvalidEdge
+
+	if direction != edgeLabel {
+		return 0, ErrInvalidEdgeLabel
 	}
 
 	// A tree vertex represents a homothety class, not merely
@@ -191,7 +195,7 @@ func (t *Tree) AddChild(
 		Depth:     parent.Depth + 1,
 	}
 
-	// Commit the insertion only after all checks succeed.
+	// Commit only after every check succeeds.
 	t.nextID++
 	t.vertices[id] = child
 	parent.Children = append(parent.Children, id)
@@ -312,7 +316,7 @@ func (t *Tree) Neighbors(id uint64) ([]uint64, error) {
 	return neighbors, nil
 }
 
-// EdgeLabel returns the assigned direction label for a child edge.
+// EdgeLabel returns the canonical direction label for a child edge.
 func (t *Tree) EdgeLabel(
 	parentID uint64,
 	childID uint64,
@@ -356,23 +360,10 @@ func (t *Tree) IsLeaf(id uint64) bool {
 	return ok && vertex != nil && len(vertex.Children) == 0
 }
 
-// Validate checks the structural, homothety, and adjacency
-// invariants of the finite tree.
+// Validate checks the structural, homothety, adjacency,
+// and direction-label invariants of the finite tree.
 //
-// It verifies:
-//   - exactly one root;
-//   - valid lattice representatives;
-//   - valid parent-child relationships;
-//   - consistent depths;
-//   - no duplicate child edges;
-//   - no cycles in parent relationships;
-//   - consistent edge-label mappings;
-//   - no vertex with more than p+1 neighbors;
-//   - no duplicate homothety classes;
-//   - every parent-child edge is an index-p adjacency.
-//
-// Individual vertex precision may be lower than the tree's
-// declared maximum precision.
+// It does not claim that every possible neighbor has been added.
 func (t *Tree) Validate() error {
 	if t == nil {
 		return ErrTreeInvariant
@@ -399,8 +390,6 @@ func (t *Tree) Validate() error {
 		return ErrTreeInvariant
 	}
 
-	// Every non-root vertex must have a valid parent.
-	// Every parent-child relationship must be reciprocal.
 	for id, vertex := range t.vertices {
 		if vertex == nil || vertex.ID != id {
 			return ErrTreeInvariant
@@ -439,19 +428,6 @@ func (t *Tree) Validate() error {
 				vertex.Depth != parent.Depth+1 {
 				return ErrTreeInvariant
 			}
-
-			// Validate the mathematical edge, not just
-			// the stored parent-child relationship.
-			adjacent, err := isIndexPNeighbor(
-				parent.Lattice,
-				vertex.Lattice,
-			)
-			if err != nil {
-				return err
-			}
-			if !adjacent {
-				return ErrInvalidEdge
-			}
 		}
 
 		seen := make(map[uint64]struct{})
@@ -479,6 +455,22 @@ func (t *Tree) Validate() error {
 			if vertex.Depth == math.MaxUint64 ||
 				child.Depth != vertex.Depth+1 {
 				return ErrTreeInvariant
+			}
+
+			// Independently derive the child's direction.
+			direction, err := indexPNeighborDirection(
+				vertex.Lattice,
+				child.Lattice,
+			)
+			if err != nil {
+				return err
+			}
+
+			labels := t.edgeLabels[id]
+			storedChild, exists := labels[direction]
+
+			if !exists || storedChild != childID {
+				return ErrInvalidEdgeLabel
 			}
 		}
 
@@ -571,7 +563,7 @@ func (t *Tree) Validate() error {
 // has all its forward child directions populated.
 //
 // This is a structural completeness check. It does not prove
-// that all possible neighbors have been enumerated.
+// that the entire infinite tree has been enumerated.
 func (t *Tree) IsComplete() bool {
 	if t == nil {
 		return false

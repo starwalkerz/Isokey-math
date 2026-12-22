@@ -3,29 +3,31 @@ package bruhat_tits
 
 import "errors"
 
-// isIndexPNeighbor reports whether child represents one of the
-// p+1 neighboring homothety classes generated from parent.
+// indexPNeighborDirection returns the canonical P^1(F_p) direction
+// of child relative to the stored basis of parent.
 //
-// The comparison is made against the complete set of index-p
-// sublattices constructed by IndexPSubLattice.
+// Direction labels follow IndexPSubLattice:
+//   - 0 through p-1 represent [1:t].
+//   - p represents [0:1].
 //
-// If finite precision prevents deciding whether any candidate
-// matches child, ErrInsufficientPrec is returned unless another
-// candidate establishes adjacency.
+// The comparison is made against all p+1 index-p sublattices.
 //
-// This verifies adjacency of homothety classes. It does not
-// establish that a caller-supplied edge label is the canonical
-// projective direction of the matching candidate.
-func isIndexPNeighbor(
+// If no candidate matches and at least one comparison could not
+// be decided at the available precision, ErrInsufficientPrec
+// is returned.
+//
+// If every candidate is distinguishable and none matches,
+// ErrInvalidEdge is returned.
+func indexPNeighborDirection(
 	parent Lattice,
 	child Lattice,
-) (bool, error) {
+) (uint64, error) {
 	if !parent.Verify() || !child.Verify() {
-		return false, ErrInvalidLattice
+		return 0, ErrInvalidLattice
 	}
 
 	if parent.Prime != child.Prime {
-		return false, ErrInvalidPrime
+		return 0, ErrInvalidPrime
 	}
 
 	uncertain := false
@@ -37,7 +39,7 @@ func isIndexPNeighbor(
 			if errors.Is(err, ErrInsufficientPrec) {
 				uncertain = true
 			} else {
-				return false, err
+				return 0, err
 			}
 		} else {
 			equivalent, compareErr := candidate.CompareHomothety(child)
@@ -46,10 +48,10 @@ func isIndexPNeighbor(
 				if errors.Is(compareErr, ErrInsufficientPrec) {
 					uncertain = true
 				} else {
-					return false, compareErr
+					return 0, compareErr
 				}
 			} else if equivalent {
-				return true, nil
+				return direction, nil
 			}
 		}
 
@@ -59,8 +61,8 @@ func isIndexPNeighbor(
 	}
 
 	if uncertain {
-		return false, ErrInsufficientPrec
+		return 0, ErrInsufficientPrec
 	}
 
-	return false, nil
+	return 0, ErrInvalidEdge
 }
