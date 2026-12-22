@@ -4,6 +4,7 @@ package bruhat_tits
 import (
 	"errors"
 	"fmt"
+	"math"
 )
 
 var (
@@ -16,10 +17,13 @@ var (
 	ErrInvalidEdgeLabel  = errors.New("invalid or duplicate edge label")
 )
 
-// Vertex represents a vertex in the Bruhat-Tits tree.
+// Vertex represents a vertex in a rooted tree.
 //
-// Its mathematical identity is a homothety class of lattices.
-// ID is a tree-local identifier, not a canonical lattice identifier.
+// Its intended mathematical identity is a homothety class
+// of lattices. ID is a tree-local identifier, not a canonical
+// lattice or homothety-class identifier.
+//
+// The stored Lattice is an explicit representative.
 type Vertex struct {
 	ID uint64
 
@@ -33,13 +37,14 @@ type Vertex struct {
 	Depth uint64
 }
 
-// Tree represents a rooted, locally finite Bruhat-Tits tree.
+// Tree represents a finite rooted subtree.
 //
-// The root has p+1 forward neighbors.
-// Every non-root vertex has one parent and p forward neighbors.
+// The root has p+1 forward directions.
+// Every non-root vertex has one parent and at most p children.
 //
-// Arithmetic neighbor construction is deliberately separate.
-// Vertices are attached using explicit lattice representatives.
+// This structure records explicit lattice representatives.
+// It does not independently establish that an attached child
+// is a Bruhat-Tits neighbor of its parent.
 type Tree struct {
 	Prime     uint64
 	Precision uint64
@@ -50,22 +55,17 @@ type Tree struct {
 
 	nextID uint64
 
-	// edgeLabels records the local direction used to reach
-	// each child from its parent.
+	// edgeLabels records the caller-assigned local direction
+	// associated with each parent-child relationship.
+	//
+	// These labels are not yet canonical P^1(F_p) coordinates.
 	edgeLabels map[uint64]map[uint64]uint64
 }
 
-// NewTree constructs a rooted tree from a root lattice.
+// NewTree constructs a rooted tree from a valid root lattice.
 func NewTree(root Lattice) (*Tree, error) {
-	if root.Prime < 2 || root.Precision == 0 {
+	if !root.Verify() {
 		return nil, ErrInvalidLattice
-	}
-
-	if _, err := root.Determinant(); err != nil {
-		return nil, fmt.Errorf(
-			"invalid root lattice: %w",
-			err,
-		)
 	}
 
 	tree := &Tree{
@@ -90,25 +90,31 @@ func NewTree(root Lattice) (*Tree, error) {
 	return tree, nil
 }
 
-// AddChild attaches a lattice vertex to an existing parent.
+// AddChild attaches an explicit lattice representative to a parent.
 //
-// edgeLabel identifies the local direction among p+1 possible
-// directions at the parent.
+// edgeLabel is a caller-assigned direction identifier.
 //
-// Root labels range from 0 to p.
-// Non-root labels range from 0 to p, with the parent direction
-// already occupied and therefore unavailable for another child.
+// Root labels range from 0 through p.
+// Non-root vertices may have at most p children.
 //
-// The caller is responsible for supplying a mathematically
-// valid neighboring lattice.
+// This method checks structural constraints only. It does not
+// prove that the supplied lattice is an index-p neighbor.
 func (t *Tree) AddChild(
 	parentID uint64,
 	edgeLabel uint64,
 	lattice Lattice,
 ) (uint64, error) {
+	if t == nil {
+		return 0, ErrTreeInvariant
+	}
+
 	parent, ok := t.vertices[parentID]
 	if !ok {
 		return 0, ErrVertexNotFound
+	}
+
+	if !lattice.Verify() {
+		return 0, ErrInvalidLattice
 	}
 
 	if lattice.Prime != t.Prime ||
@@ -116,18 +122,19 @@ func (t *Tree) AddChild(
 		return 0, ErrInvalidLattice
 	}
 
-	if _, err := lattice.Determinant(); err != nil {
-		return 0, fmt.Errorf(
-			"invalid child lattice: %w",
-			err,
-		)
-	}
-
 	if edgeLabel > t.Prime {
 		return 0, ErrInvalidEdgeLabel
 	}
 
-	if len(parent.Children) >= int(t.Prime+1) {
+	// A root can have p+1 children.
+	// A non-root vertex can have p children.
+	maxChildren := t.Prime
+
+	if parentID == t.Root {
+		maxChildren++
+	}
+
+	if uint64(len(parent.Children)) >= maxChildren {
 		return 0, ErrInvalidChildCount
 	}
 
@@ -135,19 +142,31 @@ func (t *Tree) AddChild(
 
 	if labels == nil {
 		labels = make(map[uint64]uint64)
-		t.edgeLabels[parentID] = labels
 	}
 
 	if _, exists := labels[edgeLabel]; exists {
 		return 0, ErrInvalidEdgeLabel
 	}
 
-	if t.nextID == ^uint64(0) {
+	// Reject an exact duplicate representative.
+	//
+	// This is deliberately not described as complete homothety
+	// equivalence detection.
+	for _, existing := range t.vertices {
+		if existing.Lattice == lattice {
+			return 0, ErrDuplicateVertex
+		}
+	}
+
+	if t.nextID == math.MaxUint64 {
+		return 0, ErrTreeInvariant
+	}
+
+	if parent.Depth == math.MaxUint64 {
 		return 0, ErrTreeInvariant
 	}
 
 	id := t.nextID
-	t.nextID++
 
 	child := &Vertex{
 		ID:        id,
@@ -157,11 +176,15 @@ func (t *Tree) AddChild(
 		Depth:     parent.Depth + 1,
 	}
 
+	// Commit the insertion only after all checks succeed.
+	t.nextID++
+
 	t.vertices[id] = child
 
 	parent.Children = append(parent.Children, id)
 
 	labels[edgeLabel] = id
+	t.edgeLabels[parentID] = labels
 
 	return id, nil
 }
@@ -170,6 +193,10 @@ func (t *Tree) AddChild(
 //
 // Children is copied to prevent external mutation of tree state.
 func (t *Tree) Vertex(id uint64) (Vertex, error) {
+	if t == nil {
+		return Vertex{}, ErrVertexNotFound
+	}
+
 	vertex, ok := t.vertices[id]
 	if !ok {
 		return Vertex{}, ErrVertexNotFound
@@ -185,9 +212,16 @@ func (t *Tree) Vertex(id uint64) (Vertex, error) {
 	return result, nil
 }
 
-// RootVertex returns the root vertex.
+// RootVertex returns a copy of the root vertex.
 func (t *Tree) RootVertex() Vertex {
+	if t == nil {
+		return Vertex{}
+	}
+
 	vertex := t.vertices[t.Root]
+	if vertex == nil {
+		return Vertex{}
+	}
 
 	result := *vertex
 
@@ -199,8 +233,12 @@ func (t *Tree) RootVertex() Vertex {
 	return result
 }
 
-// Vertices returns all vertex identifiers in insertion order.
+// Vertices returns vertex identifiers in insertion order.
 func (t *Tree) Vertices() []uint64 {
+	if t == nil {
+		return nil
+	}
+
 	ids := make([]uint64, 0, len(t.vertices))
 
 	for id := uint64(0); id < t.nextID; id++ {
@@ -212,16 +250,24 @@ func (t *Tree) Vertices() []uint64 {
 	return ids
 }
 
-// Order returns the number of vertices currently stored.
+// Order returns the number of stored vertices.
 func (t *Tree) Order() uint64 {
+	if t == nil {
+		return 0
+	}
+
 	return uint64(len(t.vertices))
 }
 
 // Degree returns the currently known degree of a vertex.
 //
-// This is the degree in the constructed finite subtree,
+// This is the degree in the finite constructed subtree,
 // not necessarily the full degree in the infinite tree.
 func (t *Tree) Degree(id uint64) (uint64, error) {
+	if t == nil {
+		return 0, ErrVertexNotFound
+	}
+
 	vertex, ok := t.vertices[id]
 	if !ok {
 		return 0, ErrVertexNotFound
@@ -238,6 +284,10 @@ func (t *Tree) Degree(id uint64) (uint64, error) {
 
 // Neighbors returns the known adjacent vertices.
 func (t *Tree) Neighbors(id uint64) ([]uint64, error) {
+	if t == nil {
+		return nil, ErrVertexNotFound
+	}
+
 	vertex, ok := t.vertices[id]
 	if !ok {
 		return nil, ErrVertexNotFound
@@ -261,11 +311,15 @@ func (t *Tree) Neighbors(id uint64) ([]uint64, error) {
 	return neighbors, nil
 }
 
-// EdgeLabel returns the local direction assigned to a child edge.
+// EdgeLabel returns the assigned direction label for a child edge.
 func (t *Tree) EdgeLabel(
 	parentID uint64,
 	childID uint64,
 ) (uint64, error) {
+	if t == nil {
+		return 0, ErrVertexNotFound
+	}
+
 	if _, ok := t.vertices[parentID]; !ok {
 		return 0, ErrVertexNotFound
 	}
@@ -287,46 +341,80 @@ func (t *Tree) EdgeLabel(
 
 // IsRoot reports whether a vertex is the root.
 func (t *Tree) IsRoot(id uint64) bool {
-	return id == t.Root
+	return t != nil && id == t.Root
 }
 
 // IsLeaf reports whether a vertex has no known children.
 func (t *Tree) IsLeaf(id uint64) bool {
+	if t == nil {
+		return false
+	}
+
 	vertex, ok := t.vertices[id]
 
 	return ok && len(vertex.Children) == 0
 }
 
-// Validate checks the structural invariants of the constructed tree.
+// Validate checks the structural invariants of the finite tree.
 //
 // It verifies:
 //   - exactly one root;
+//   - valid lattice representatives;
 //   - valid parent-child relationships;
 //   - consistent depths;
 //   - no duplicate child edges;
 //   - no cycles in parent relationships;
+//   - consistent edge-label mappings;
 //   - no vertex with more than p+1 neighbors.
+//
+// It does not verify mathematical lattice adjacency or
+// homothety-class uniqueness.
 func (t *Tree) Validate() error {
+	if t == nil {
+		return ErrTreeInvariant
+	}
+
 	root, ok := t.vertices[t.Root]
 	if !ok {
 		return ErrTreeInvariant
 	}
 
-	if root.HasParent || root.Depth != 0 {
+	if root.ID != t.Root ||
+		root.HasParent ||
+		root.Depth != 0 {
 		return ErrTreeInvariant
 	}
 
+	if root.Lattice.Prime != t.Prime ||
+		root.Lattice.Precision != t.Precision ||
+		!root.Lattice.Verify() {
+		return ErrTreeInvariant
+	}
+
+	if uint64(len(t.vertices)) == 0 {
+		return ErrTreeInvariant
+	}
+
+	// Every non-root vertex must have a valid parent.
+	// Every parent-child relationship must be reciprocal.
 	for id, vertex := range t.vertices {
-		if vertex.ID != id {
+		if vertex == nil || vertex.ID != id {
 			return ErrTreeInvariant
 		}
 
 		if vertex.Lattice.Prime != t.Prime ||
-			vertex.Lattice.Precision != t.Precision {
+			vertex.Lattice.Precision != t.Precision ||
+			!vertex.Lattice.Verify() {
 			return ErrTreeInvariant
 		}
 
-		if len(vertex.Children) > int(t.Prime+1) {
+		maxChildren := t.Prime
+
+		if id == t.Root {
+			maxChildren++
+		}
+
+		if uint64(len(vertex.Children)) > maxChildren {
 			return ErrInvalidChildCount
 		}
 
@@ -340,11 +428,12 @@ func (t *Tree) Validate() error {
 			}
 
 			parent, exists := t.vertices[vertex.Parent]
-			if !exists {
+			if !exists || parent == nil {
 				return ErrInvalidParent
 			}
 
-			if vertex.Depth != parent.Depth+1 {
+			if parent.Depth == math.MaxUint64 ||
+				vertex.Depth != parent.Depth+1 {
 				return ErrTreeInvariant
 			}
 		}
@@ -359,32 +448,49 @@ func (t *Tree) Validate() error {
 			seen[childID] = struct{}{}
 
 			child, exists := t.vertices[childID]
-			if !exists {
+			if !exists || child == nil {
 				return ErrVertexNotFound
+			}
+
+			if childID == t.Root {
+				return ErrTreeInvariant
 			}
 
 			if !child.HasParent || child.Parent != id {
 				return ErrInvalidParent
 			}
 
-			if child.Depth != vertex.Depth+1 {
+			if vertex.Depth == math.MaxUint64 ||
+				child.Depth != vertex.Depth+1 {
 				return ErrTreeInvariant
 			}
 		}
 
-		if uint64(len(vertex.Children))+
-			boolUint64(vertex.HasParent) > t.Prime+1 {
+		degree := uint64(len(vertex.Children)) +
+			boolUint64(vertex.HasParent)
+
+		if degree > t.Prime+1 {
 			return ErrTreeInvariant
 		}
 
-		if len(vertex.Children) != len(t.edgeLabels[id]) {
+		labels := t.edgeLabels[id]
+
+		if len(vertex.Children) != len(labels) {
 			return ErrTreeInvariant
 		}
 
-		for label, childID := range t.edgeLabels[id] {
+		labelSeen := make(map[uint64]struct{})
+
+		for label, childID := range labels {
 			if label > t.Prime {
 				return ErrInvalidEdgeLabel
 			}
+
+			if _, duplicate := labelSeen[label]; duplicate {
+				return ErrInvalidEdgeLabel
+			}
+
+			labelSeen[label] = struct{}{}
 
 			if _, exists := seen[childID]; !exists {
 				return ErrTreeInvariant
@@ -392,7 +498,15 @@ func (t *Tree) Validate() error {
 		}
 	}
 
-	// Every vertex must reach the root through its parent chain.
+	// Edge-label entries must not reference nonexistent parents.
+	for parentID := range t.edgeLabels {
+		if _, exists := t.vertices[parentID]; !exists {
+			return ErrTreeInvariant
+		}
+	}
+
+	// Every stored vertex must reach the root through its
+	// parent chain. This also detects cycles.
 	for id := range t.vertices {
 		current := id
 		visited := make(map[uint64]struct{})
@@ -405,7 +519,7 @@ func (t *Tree) Validate() error {
 			visited[current] = struct{}{}
 
 			vertex, exists := t.vertices[current]
-			if !exists || !vertex.HasParent {
+			if !exists || vertex == nil || !vertex.HasParent {
 				return ErrTreeInvariant
 			}
 
@@ -418,12 +532,19 @@ func (t *Tree) Validate() error {
 
 // IsComplete reports whether every currently stored vertex
 // has all its forward child directions populated.
+//
+// This is a structural completeness check, not a proof that
+// the supplied directions correspond to all mathematical neighbors.
 func (t *Tree) IsComplete() bool {
+	if t == nil {
+		return false
+	}
+
 	for id, vertex := range t.vertices {
 		expected := t.Prime
 
 		if id == t.Root {
-			expected = t.Prime + 1
+			expected++
 		}
 
 		if uint64(len(vertex.Children)) != expected {
