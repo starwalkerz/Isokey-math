@@ -10,17 +10,17 @@ import (
 )
 
 var (
-	ErrInvalidPrime       = errors.New("p-adic prime must be prime")
-	ErrInvalidPrecision   = errors.New("p-adic precision must be positive")
-	ErrInvalidResidue     = errors.New("invalid p-adic residue")
-	ErrInvalidLattice     = errors.New("invalid lattice basis")
-	ErrInsufficientPrec   = errors.New("insufficient p-adic precision")
-	ErrLatticeOverflow    = errors.New("lattice scale overflow")
+	ErrInvalidPrime     = errors.New("p-adic prime must be prime")
+	ErrInvalidPrecision = errors.New("p-adic precision must be positive")
+	ErrInvalidResidue   = errors.New("invalid p-adic residue")
+	ErrInvalidLattice   = errors.New("invalid lattice basis")
+	ErrInsufficientPrec = errors.New("insufficient p-adic precision")
+	ErrLatticeOverflow  = errors.New("lattice scale overflow")
 )
 
 // PAdic represents an element of Z/p^N Z.
 //
-// Value is always the canonical residue in [0, p^N).
+// Value is the canonical residue in [0, p^N).
 // This is finite-precision arithmetic, not an exact Q_p element.
 type PAdic struct {
 	Prime     uint64
@@ -30,7 +30,7 @@ type PAdic struct {
 
 // Lattice represents a rank-two Z_p lattice in Q_p^2.
 //
-// Basis is stored as a column-major-free matrix:
+// Basis:
 //
 //     [ A B ]
 //     [ C D ]
@@ -40,9 +40,7 @@ type PAdic struct {
 //     p^Scale * Basis * Z_p^2
 //
 // Basis entries are represented modulo p^Precision.
-//
-// A common power of p is removed from the basis and
-// transferred into Scale during construction.
+// Common powers of p are transferred into Scale.
 type Lattice struct {
 	Prime     uint64
 	Precision uint64
@@ -69,7 +67,7 @@ func NewPAdic(prime, precision, value uint64) (PAdic, error) {
 	}, nil
 }
 
-// Modulus returns p^N.
+// Modulus returns p^Precision.
 func (x PAdic) Modulus() (uint64, error) {
 	return pAdicModulus(x.Prime, x.Precision)
 }
@@ -157,7 +155,7 @@ func (x PAdic) Mul(y PAdic) (PAdic, error) {
 
 // Valuation returns the p-adic valuation of the represented residue.
 //
-// Zero is assigned valuation Precision, since its exact valuation
+// Zero is assigned valuation Precision because its exact valuation
 // cannot be determined at the available precision.
 func (x PAdic) Valuation() (uint64, error) {
 	modulus, err := pAdicModulus(x.Prime, x.Precision)
@@ -181,7 +179,8 @@ func (x PAdic) Valuation() (uint64, error) {
 // The basis must have nonzero determinant at the supplied
 // p-adic precision.
 //
-// The constructor normalizes common powers of p.
+// Common powers of p are removed from the basis and transferred
+// into Scale.
 func NewLattice(
 	prime uint64,
 	precision uint64,
@@ -212,7 +211,6 @@ func NewLattice(
 		return Lattice{}, ErrInvalidLattice
 	}
 
-	// Remove the common power of p.
 	factor := powUint64(prime, minValuation)
 
 	for i := range entries {
@@ -264,32 +262,57 @@ func IdentityLattice(prime, precision uint64) (Lattice, error) {
 	)
 }
 
-// Determinant returns the determinant modulo p^Precision.
-func (l Lattice) Determinant() (uint64, error) {
+// Verify checks whether the lattice has a valid finite-precision
+// basis and a nonzero determinant at its available precision.
+func (l Lattice) Verify() bool {
 	modulus, err := pAdicModulus(l.Prime, l.Precision)
 	if err != nil {
-		return 0, err
+		return false
 	}
 
-	det := determinantMod(
+	if l.A >= modulus ||
+		l.B >= modulus ||
+		l.C >= modulus ||
+		l.D >= modulus {
+		return false
+	}
+
+	return determinantMod(
 		l.A,
 		l.B,
 		l.C,
 		l.D,
 		modulus,
-	)
+	) != 0
+}
 
-	if det == 0 {
-		return 0, ErrInsufficientPrec
+// Determinant returns the determinant modulo p^Precision.
+func (l Lattice) Determinant() (uint64, error) {
+	if !l.Verify() {
+		return 0, ErrInvalidLattice
 	}
 
-	return det, nil
+	modulus, err := pAdicModulus(l.Prime, l.Precision)
+	if err != nil {
+		return 0, err
+	}
+
+	return determinantMod(
+		l.A,
+		l.B,
+		l.C,
+		l.D,
+		modulus,
+	), nil
 }
 
 // IndexValuation returns the valuation of the lattice determinant.
 //
-// This is the index valuation relative to the standard lattice
-// after accounting for the common scale.
+// The result accounts for the common scale:
+//
+//     2*Scale + v_p(det(Basis))
+//
+// The calculation uses big.Int to avoid intermediate int64 overflow.
 func (l Lattice) IndexValuation() (int64, error) {
 	det, err := l.Determinant()
 	if err != nil {
@@ -298,11 +321,21 @@ func (l Lattice) IndexValuation() (int64, error) {
 
 	v := valuation(det, l.Prime, l.Precision)
 
-	if v > uint64((int64(^uint64(0)>>1)-2*l.Scale)/1) {
+	result := new(big.Int).Mul(
+		big.NewInt(l.Scale),
+		big.NewInt(2),
+	)
+
+	result.Add(
+		result,
+		new(big.Int).SetUint64(v),
+	)
+
+	if !result.IsInt64() {
 		return 0, ErrLatticeOverflow
 	}
 
-	return 2*l.Scale + int64(v), nil
+	return result.Int64(), nil
 }
 
 // Basis returns the basis matrix entries.
@@ -315,56 +348,90 @@ func (l Lattice) Basis() [4]uint64 {
 	}
 }
 
-// ApplyQuaternion applies the integer matrix associated with
-// a Hamilton quaternion.
+// ApplyQuaternion applies a quaternion through the established
+// local 2x2 embedding.
 //
-// This is an algebraic action on the lattice basis. It does not
-// perform the Q_p embedding; that is implemented separately.
+// The embedding must use the same prime and at least the lattice's
+// available precision.
+//
+// The resulting basis is normalized, and its removed common
+// p-adic valuation is added to the existing lattice Scale.
 func (l Lattice) ApplyQuaternion(
 	q algebra.Quaternion,
+	embedding Embedding,
 ) (Lattice, error) {
-	if l.Prime == 0 || l.Precision == 0 {
+	if !l.Verify() {
 		return Lattice{}, ErrInvalidLattice
 	}
 
-	modulus, err := pAdicModulus(l.Prime, l.Precision)
+	if !embedding.Verify() {
+		return Lattice{}, ErrInvalidEmbedding
+	}
+
+	if embedding.Prime != l.Prime {
+		return Lattice{}, ErrInvalidPrime
+	}
+
+	if embedding.Precision < l.Precision {
+		return Lattice{}, ErrInsufficientPrec
+	}
+
+	modulus, err := pAdicModulus(
+		l.Prime,
+		l.Precision,
+	)
 	if err != nil {
 		return Lattice{}, err
 	}
 
-	a := signedMod(q.A, modulus)
-	b := signedMod(q.B, modulus)
-	c := signedMod(q.C, modulus)
-	d := signedMod(q.D, modulus)
-
-	// Quaternion multiplication matrix in the Hamilton basis.
-	//
-	// This is deliberately not the local 2x2 embedding.
-	// The latter requires a p-adic square root of -1.
-
-	m := [4]uint64{
-		a, b,
-		c, d,
+	// Obtain the matrix from the canonical local embedding.
+	localMatrix, err := embedding.Embed(q)
+	if err != nil {
+		return Lattice{}, err
 	}
 
-	result := multiplyMatricesMod(
-		m,
-		l.Basis(),
-		modulus,
+	// Reduce the embedded matrix to the lattice's precision.
+	localMatrix.A %= modulus
+	localMatrix.B %= modulus
+	localMatrix.C %= modulus
+	localMatrix.D %= modulus
+
+	basis := LocalMatrix2{
+		A: l.A,
+		B: l.B,
+		C: l.C,
+		D: l.D,
+	}
+
+	// Apply the local matrix to the existing lattice basis.
+	result := localMatrix.Mul(basis, modulus)
+
+	// Normalize the resulting basis.
+	normalized, err := NewLattice(
+		l.Prime,
+		l.Precision,
+		result.A,
+		result.B,
+		result.C,
+		result.D,
+	)
+	if err != nil {
+		return Lattice{}, err
+	}
+
+	// Preserve the original lattice scale.
+	scale := new(big.Int).Add(
+		big.NewInt(l.Scale),
+		big.NewInt(normalized.Scale),
 	)
 
-	if l.Scale == -1<<63 {
+	if !scale.IsInt64() {
 		return Lattice{}, ErrLatticeOverflow
 	}
 
-	return NewLattice(
-		l.Prime,
-		l.Precision,
-		result[0],
-		result[1],
-		result[2],
-		result[3],
-	)
+	normalized.Scale = scale.Int64()
+
+	return normalized, nil
 }
 
 // pAdicModulus calculates p^precision.
@@ -389,9 +456,7 @@ func pAdicModulus(prime, precision uint64) (uint64, error) {
 	)
 
 	if !modulus.IsUint64() {
-		return 0, fmt.Errorf(
-			"p^precision exceeds uint64 range",
-		)
+		return 0, fmt.Errorf("p^precision exceeds uint64 range")
 	}
 
 	return modulus.Uint64(), nil
@@ -465,6 +530,8 @@ func signedMod(value int64, modulus uint64) uint64 {
 	return modulus - remainder
 }
 
+// multiplyMatricesMod multiplies two row-major 2x2 matrices
+// modulo the supplied modulus.
 func multiplyMatricesMod(
 	a, b [4]uint64,
 	modulus uint64,
@@ -509,5 +576,6 @@ func minUint64(a, b uint64) uint64 {
 	if a < b {
 		return a
 	}
+
 	return b
 }
