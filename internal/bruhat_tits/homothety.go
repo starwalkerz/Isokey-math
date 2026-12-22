@@ -1,30 +1,25 @@
 
 package bruhat_tits
 
-import (
-	"errors"
-	"math/big"
-)
+import "math/big"
 
-// CompareHomothety determines whether two finite-precision lattice
-// representatives define the same Bruhat-Tits vertex.
-//
-// The comparison accounts for the fact that multiplying either
-// lattice by a power of p does not change its homothety class.
+// CompareHomothety compares two finite-precision lattice
+// representatives for homothety.
 //
 // true, nil:
-//   Homothety is established for every p-adic lift compatible
-//   with the represented finite-precision data.
+//   Homothety is established by the represented valuation data.
+//   The criterion is stable for all p-adic lifts compatible
+//   with the supplied residues.
 //
 // false, nil:
-//   Non-homothety is established at the available precision.
+//   Non-homothety is established by the represented valuation data.
 //
 // false, ErrInsufficientPrec:
 //   The available precision cannot decide the comparison.
 //
-// This method does not claim exact equality of unknown Q_p lifts.
-// It establishes homothety only under the documented
-// finite-precision representation model.
+// The scalar powers stored in Scale are intentionally excluded.
+// Multiplication by any nonzero power of p preserves a
+// homothety class.
 func (l Lattice) CompareHomothety(
 	other Lattice,
 ) (bool, error) {
@@ -38,7 +33,8 @@ func (l Lattice) CompareHomothety(
 
 	prime := l.Prime
 
-	// Use only the precision shared by both representatives.
+	// Only information available in both representatives
+	// may be used for the relative basis calculation.
 	precision := minUint64(
 		l.Precision,
 		other.Precision,
@@ -54,32 +50,35 @@ func (l Lattice) CompareHomothety(
 	//     [ D  -B ]
 	//     [ -C  A ]
 	//
-	// All entries are reduced modulo p^precision.
+	// All entries are reduced modulo the common modulus.
 	negMod := func(value uint64) uint64 {
+		value %= modulus
+
 		if value == 0 {
 			return 0
 		}
+
 		return modulus - value
 	}
 
 	adjugate := [4]uint64{
-		other.D,
+		other.D % modulus,
 		negMod(other.B),
 		negMod(other.C),
-		other.A,
+		other.A % modulus,
+	}
+
+	basis := [4]uint64{
+		l.A % modulus,
+		l.B % modulus,
+		l.C % modulus,
+		l.D % modulus,
 	}
 
 	// C = adj(B2) * B1.
 	//
-	// This avoids division by det(B2), which may not be a
-	// p-adic unit.
-	basis := [4]uint64{
-		l.A,
-		l.B,
-		l.C,
-		l.D,
-	}
-
+	// This avoids division by det(B2), which may not be
+	// a p-adic unit.
 	c := multiplyMatricesMod(
 		adjugate,
 		basis,
@@ -97,14 +96,14 @@ func (l Lattice) CompareHomothety(
 		}
 	}
 
-	// Every entry is zero modulo the shared precision.
-	// Their actual valuations cannot be determined.
-	if minValuation == precision {
+	// Every entry is zero modulo the common precision.
+	// The minimum actual valuation is therefore unknown.
+	if minValuation >= precision {
 		return false, ErrInsufficientPrec
 	}
 
-	// Determine the exact certified valuations of the two
-	// determinants using each lattice's own precision.
+	// Determine the determinant valuations using each
+	// representative's own precision.
 	det1, err := l.Determinant()
 	if err != nil {
 		return false, err
@@ -118,24 +117,24 @@ func (l Lattice) CompareHomothety(
 	v1 := valuation(det1, prime, l.Precision)
 	v2 := valuation(det2, prime, other.Precision)
 
+	// A determinant valuation reaching its precision limit
+	// would be only a lower bound, not an exact valuation.
+	if v1 >= l.Precision || v2 >= other.Precision {
+		return false, ErrInsufficientPrec
+	}
+
 	// det(adj(B2) * B1) = det(B2) * det(B1).
 	//
-	// Therefore:
-	//
-	// v_p(det(C)) = v1 + v2.
-	//
-	// Use big.Int to avoid overflow.
+	// Use big.Int to avoid overflow in the valuation sum.
 	determinantValuation := new(big.Int).Add(
 		new(big.Int).SetUint64(v1),
 		new(big.Int).SetUint64(v2),
 	)
 
-	// Homothety requires:
+	// The relative transformation is a scalar times
+	// an integral unimodular matrix precisely when:
 	//
 	// v_p(det(C)) = 2 * min_ij(v_p(C_ij)).
-	//
-	// If this fails, the relative basis transformation
-	// cannot be a scalar times an integral unimodular matrix.
 	expectedValuation := new(big.Int).Mul(
 		new(big.Int).SetUint64(minValuation),
 		big.NewInt(2),
@@ -147,7 +146,3 @@ func (l Lattice) CompareHomothety(
 
 	return true, nil
 }
-
-// Ensure the public precision error remains compatible with
-// errors.Is checks throughout the package.
-var _ = errors.Is

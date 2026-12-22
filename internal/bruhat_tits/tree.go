@@ -3,7 +3,6 @@ package bruhat_tits
 
 import (
 	"errors"
-	"fmt"
 	"math"
 )
 
@@ -19,11 +18,10 @@ var (
 
 // Vertex represents a vertex in a rooted tree.
 //
-// Its intended mathematical identity is a homothety class
-// of lattices. ID is a tree-local identifier, not a canonical
-// lattice or homothety-class identifier.
+// Its mathematical identity is a homothety class of lattices.
+// ID is a tree-local identifier, not a canonical lattice identifier.
 //
-// The stored Lattice is an explicit representative.
+// The stored Lattice is an explicit finite-precision representative.
 type Vertex struct {
 	ID uint64
 
@@ -42,9 +40,9 @@ type Vertex struct {
 // The root has p+1 forward directions.
 // Every non-root vertex has one parent and at most p children.
 //
-// This structure records explicit lattice representatives.
-// It does not independently establish that an attached child
-// is a Bruhat-Tits neighbor of its parent.
+// This structure stores explicit lattice representatives.
+// Mathematical adjacency is not independently established by
+// AddChild.
 type Tree struct {
 	Prime     uint64
 	Precision uint64
@@ -55,10 +53,9 @@ type Tree struct {
 
 	nextID uint64
 
-	// edgeLabels records the caller-assigned local direction
-	// associated with each parent-child relationship.
+	// edgeLabels records caller-assigned local direction labels.
 	//
-	// These labels are not yet canonical P^1(F_p) coordinates.
+	// These labels are not canonical P^1(F_p) coordinates.
 	edgeLabels map[uint64]map[uint64]uint64
 }
 
@@ -97,8 +94,10 @@ func NewTree(root Lattice) (*Tree, error) {
 // Root labels range from 0 through p.
 // Non-root vertices may have at most p children.
 //
-// This method checks structural constraints only. It does not
-// prove that the supplied lattice is an index-p neighbor.
+// Before insertion, the lattice is compared against every stored
+// vertex using finite-precision homothety comparison.
+//
+// An undecidable comparison aborts insertion.
 func (t *Tree) AddChild(
 	parentID uint64,
 	edgeLabel uint64,
@@ -148,12 +147,21 @@ func (t *Tree) AddChild(
 		return 0, ErrInvalidEdgeLabel
 	}
 
-	// Reject an exact duplicate representative.
+	// Reject any representative already belonging to a stored
+	// homothety class.
 	//
-	// This is deliberately not described as complete homothety
-	// equivalence detection.
+	// Never interpret insufficient precision as non-equivalence.
 	for _, existing := range t.vertices {
-		if existing.Lattice == lattice {
+		if existing == nil {
+			return 0, ErrTreeInvariant
+		}
+
+		equal, err := existing.Lattice.CompareHomothety(lattice)
+		if err != nil {
+			return 0, err
+		}
+
+		if equal {
 			return 0, ErrDuplicateVertex
 		}
 	}
@@ -176,9 +184,8 @@ func (t *Tree) AddChild(
 		Depth:     parent.Depth + 1,
 	}
 
-	// Commit the insertion only after all checks succeed.
+	// Commit insertion only after all checks succeed.
 	t.nextID++
-
 	t.vertices[id] = child
 
 	parent.Children = append(parent.Children, id)
@@ -198,12 +205,11 @@ func (t *Tree) Vertex(id uint64) (Vertex, error) {
 	}
 
 	vertex, ok := t.vertices[id]
-	if !ok {
+	if !ok || vertex == nil {
 		return Vertex{}, ErrVertexNotFound
 	}
 
 	result := *vertex
-
 	result.Children = append(
 		[]uint64(nil),
 		vertex.Children...,
@@ -269,7 +275,7 @@ func (t *Tree) Degree(id uint64) (uint64, error) {
 	}
 
 	vertex, ok := t.vertices[id]
-	if !ok {
+	if !ok || vertex == nil {
 		return 0, ErrVertexNotFound
 	}
 
@@ -289,7 +295,7 @@ func (t *Tree) Neighbors(id uint64) ([]uint64, error) {
 	}
 
 	vertex, ok := t.vertices[id]
-	if !ok {
+	if !ok || vertex == nil {
 		return nil, ErrVertexNotFound
 	}
 
@@ -352,7 +358,7 @@ func (t *Tree) IsLeaf(id uint64) bool {
 
 	vertex, ok := t.vertices[id]
 
-	return ok && len(vertex.Children) == 0
+	return ok && vertex != nil && len(vertex.Children) == 0
 }
 
 // Validate checks the structural invariants of the finite tree.
@@ -365,17 +371,17 @@ func (t *Tree) IsLeaf(id uint64) bool {
 //   - no duplicate child edges;
 //   - no cycles in parent relationships;
 //   - consistent edge-label mappings;
-//   - no vertex with more than p+1 neighbors.
+//   - no vertex with more than p+1 neighbors;
+//   - no duplicate homothety classes.
 //
-// It does not verify mathematical lattice adjacency or
-// homothety-class uniqueness.
+// Mathematical lattice adjacency is not verified here.
 func (t *Tree) Validate() error {
 	if t == nil {
 		return ErrTreeInvariant
 	}
 
 	root, ok := t.vertices[t.Root]
-	if !ok {
+	if !ok || root == nil {
 		return ErrTreeInvariant
 	}
 
@@ -527,6 +533,28 @@ func (t *Tree) Validate() error {
 		}
 	}
 
+	// Distinct stored IDs must represent distinct homothety
+	// classes. An undecidable comparison invalidates the
+	// verification rather than being treated as distinct.
+	for id, vertex := range t.vertices {
+		for otherID, other := range t.vertices {
+			if otherID <= id {
+				continue
+			}
+
+			equal, err := vertex.Lattice.CompareHomothety(
+				other.Lattice,
+			)
+			if err != nil {
+				return err
+			}
+
+			if equal {
+				return ErrDuplicateVertex
+			}
+		}
+	}
+
 	return nil
 }
 
@@ -541,6 +569,10 @@ func (t *Tree) IsComplete() bool {
 	}
 
 	for id, vertex := range t.vertices {
+		if vertex == nil {
+			return false
+		}
+
 		expected := t.Prime
 
 		if id == t.Root {
